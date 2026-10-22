@@ -1,171 +1,219 @@
 import React, { useEffect, useState } from "react";
-import Stack from "@mui/material/Stack";
 import Prayer from "../prayer/Prayer";
 import img from "../../image/download.jpg";
-import { FormControl, InputLabel, MenuItem, Select } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Divider,
+  FormControl,
+  Grid,
+  InputLabel,
+  MenuItem,
+  Select,
+  Typography,
+} from "@mui/material";
 import moment from "moment";
-import "moment/dist/locale/ar-dz";
+import "moment/locale/ar";
 import axios from "axios";
+
 moment.locale("ar");
+// keep Western digits so the date matches the prayer times coming from the API
+moment.updateLocale("ar", { postformat: (string) => string });
+
+const availableCities = [
+  { displayName: "القاهرة", apiName: "Cairo", country: "EG" },
+  { displayName: "الرياض", apiName: "Riyadh", country: "SA" },
+  { displayName: "عمّان", apiName: "Amman", country: "JO" },
+  { displayName: "الرباط", apiName: "Rabat", country: "MA" },
+  { displayName: "القدس", apiName: "Jerusalem", country: "PS" },
+];
+
+const prayersArray = [
+  { key: "Fajr", displayName: "الفجر" },
+  { key: "Dhuhr", displayName: "الظهر" },
+  { key: "Asr", displayName: "العصر" },
+  { key: "Maghrib", displayName: "المغرب" },
+  { key: "Isha", displayName: "العشاء" },
+];
+
+const pad = (n) => String(n).padStart(2, "0");
 
 export default function Maincontent() {
-  const [nextPrayerIndex, setNextPrayerIndex] = useState(0)
+  const [nextPrayerIndex, setNextPrayerIndex] = useState(0);
   const [timings, setTimings] = useState({
     Fajr: "04:52",
     Dhuhr: "11:38",
     Asr: "14:44",
-    Sunset: "17:04",
+    Maghrib: "17:04",
     Isha: "18:34",
   });
-  /////////P
-const [remainingTime,setRemainingTime]=useState("")
-
-  const [selectedCity, setSelectedCity] = useState({
-    displayName: "مصر",
-    apiName: "Egypt",
-  });
-  /////
-  const availableCities = [
-    { displayName: "مصر", apiName: "Egypt" },
-    { displayName: "الرياض", apiName: "Riyadh" },
-    { displayName: "الاردن", apiName: "Jordan" },
-    { displayName: "المغرب", apiName: "Morocco" },
-    { displayName: "فلسطين", apiName: "Palestine" },
-  ];
-  const prayersArray = [
-    {key:"Fajr", displayName:"الفجر" },
-    {key:"Dhuhr", displayName: "الظهر" },
-    {key:"Asr", displayName: "العصر" },
-    {key:"Sunset", displayName: "المغرب" },
-    {key:"Isha", displayName: "العشاء" },
-  ];
-
-  ///
+  const [remainingTime, setRemainingTime] = useState("");
   const [today, setToday] = useState("");
+  const [error, setError] = useState("");
+  const [selectedCity, setSelectedCity] = useState(availableCities[0]);
 
-
-  /////
-  const gitTimings = async () => {
-    const response = await axios.get(
-      `https://api.aladhan.com/v1/timingsByCity?country=SA&city=${selectedCity.apiName}`
-    );
-    setTimings(response.data.data.timings);
-  };
   useEffect(() => {
-    gitTimings();
-}, [selectedCity]);
-////////////////////
-  useEffect(()=>{
-let interval= setInterval(()=>{
-  setupCountdownTimer();
-      
-    },1000);
-    const t = moment();
-    setToday(t.format("الوقت الان: Do MMMM YYYY | h:mm"));
+    let cancelled = false;
 
-    return()=>{
-      clearInterval(interval);
-    }
-  },[timings]);
+    const getTimings = async () => {
+      try {
+        const response = await axios.get(
+          "https://api.aladhan.com/v1/timingsByCity",
+          {
+            params: {
+              city: selectedCity.apiName,
+              country: selectedCity.country,
+            },
+          }
+        );
+        if (!cancelled) {
+          setTimings(response.data.data.timings);
+          setError("");
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setError("تعذر تحميل مواقيت الصلاة، تحقق من اتصالك بالإنترنت.");
+        }
+      }
+    };
 
-  const setupCountdownTimer=()=>{
-    const momentNow = moment();
-    let PrayerIndex=2;
+    getTimings();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCity]);
 
-    if (momentNow.isAfter(moment(timings["Fajr"],"hh:mm"))&&
-    momentNow.isBefore(moment(timings["Dhuhr"],"hh:mm"))) {
-      PrayerIndex=1;
+  useEffect(() => {
+    const setupCountdownTimer = () => {
+      const momentNow = moment();
+      setToday(momentNow.format("Do MMMM YYYY | h:mm a"));
 
-    }else if(momentNow.isAfter(moment(timings["Dhuhr"],"hh:mm"))&&
-    momentNow.isBefore(moment(timings["Asr"],"hh:mm"))){
-      PrayerIndex=2;
-    }else if(momentNow.isAfter(moment(timings["Asr"],"hh:mm"))&&
-    momentNow.isBefore(moment(timings["Sunset"],"hh:mm"))){
-      PrayerIndex=3;
-    }else if(momentNow.isAfter(moment(timings["Sunset"],"hh:mm"))&&
-    momentNow.isBefore(moment(timings["Isha"],"hh:mm"))){
-    
-      PrayerIndex=4;
-    }else {
-      PrayerIndex=0;
-    }
-    setNextPrayerIndex(PrayerIndex)
+      // the next prayer is the first one still ahead today, otherwise tomorrow's Fajr
+      let prayerIndex = prayersArray.findIndex((prayer) =>
+        moment(timings[prayer.key], "HH:mm").isAfter(momentNow)
+      );
+      if (prayerIndex === -1) prayerIndex = 0;
+      setNextPrayerIndex(prayerIndex);
 
-const nextPrayerObject=prayersArray[PrayerIndex];
-const nextPrayerTimer=timings[nextPrayerObject.key];
-const nextPrayerTimeMoment=moment(nextPrayerTimer,"hh:mm")
-const remainingTime=moment(nextPrayerTimer,"hh:mm").diff(momentNow);
+      const nextPrayerMoment = moment(
+        timings[prayersArray[prayerIndex].key],
+        "HH:mm"
+      );
+      if (nextPrayerMoment.isBefore(momentNow)) {
+        nextPrayerMoment.add(1, "day");
+      }
 
-if (remainingTime < 0) {
-  const midnightDiff=moment("23:59:59","hh:mm:ss").diff(momentNow);
-const fajrToMidnightDiff=nextPrayerTimeMoment.diff(moment("00:00:00","hh:mm:ss"))
-const totalDiffernce= midnightDiff + fajrToMidnightDiff;
-remainingTime = totalDiffernce;
-}
-const durationRemainingTime=moment.duration(remainingTime);
-setRemainingTime(` ${durationRemainingTime.seconds()}: ${durationRemainingTime.minutes()} : ${durationRemainingTime.hours()}`);
-// console.log(
-//   "duration isss",
-//   durationRemainingTime.hours(),
-//   durationRemainingTime.minutes(),
-//   durationRemainingTime.seconds(),
-// )
-  };
+      const duration = moment.duration(nextPrayerMoment.diff(momentNow));
+      setRemainingTime(
+        `${pad(Math.floor(duration.asHours()))}:${pad(
+          duration.minutes()
+        )}:${pad(duration.seconds())}`
+      );
+    };
+
+    setupCountdownTimer();
+    const interval = setInterval(setupCountdownTimer, 1000);
+    return () => clearInterval(interval);
+  }, [timings]);
 
   const handleCityChange = (event) => {
-    const cityObject = availableCities.find((city) => {
-      return city.apiName === event.target.value;
-    });
-    console.log("the now value is",event.target.value);
+    const cityObject = availableCities.find(
+      (city) => city.apiName === event.target.value
+    );
     setSelectedCity(cityObject);
   };
 
   return (
-    <>
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <div>
-          <h1>{selectedCity.displayName}</h1>
-          <h2>{today}</h2>
-        </div>
-
-        <div>
-          <h2>متبقي حتي صلاه {prayersArray[nextPrayerIndex].displayName}</h2>
-          <h1>{remainingTime}</h1>
-        </div>
-      </div>
-      <hr />
-      <Stack direction="row" justifyContent="space-around">
-        <Prayer name="الفجر" time={timings.Fajr} img={img} />
-        <Prayer name="الظهر" time={timings.Dhuhr} img={img} />
-        <Prayer name="العصر" time={timings.Asr} img={img} />
-        <Prayer name="المغرب" time={timings.Sunset} img={img} />
-        <Prayer name="العشاء" time={timings.Isha} img={img} />
-      </Stack>
-
-      <Stack
-        direction="row"
-        justifyContent="center"
-        style={{ marginTop: "20px" }}
+    <Box sx={{ py: { xs: 2, md: 4 } }}>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: { xs: "column", sm: "row" },
+          justifyContent: "space-between",
+          alignItems: { xs: "center", sm: "flex-start" },
+          textAlign: { xs: "center", sm: "start" },
+          gap: 2,
+        }}
       >
-        <FormControl style={{ width: "20%" }}>
-          <InputLabel id="demo-simple-select-label">المدينه</InputLabel>
+        <div>
+          <Typography
+            variant="h3"
+            component="h1"
+            sx={{ fontSize: { xs: "2rem", md: "3rem" }, fontWeight: 700 }}
+          >
+            {selectedCity.displayName}
+          </Typography>
+          <Typography
+            variant="h6"
+            component="h2"
+            sx={{ fontSize: { xs: "1rem", md: "1.25rem" } }}
+          >
+            {today}
+          </Typography>
+        </div>
+
+        <div>
+          <Typography
+            variant="h6"
+            component="h2"
+            sx={{ fontSize: { xs: "1rem", md: "1.25rem" } }}
+          >
+            متبقي حتى صلاة {prayersArray[nextPrayerIndex].displayName}
+          </Typography>
+          <Typography
+            variant="h3"
+            component="p"
+            dir="ltr"
+            sx={{
+              fontSize: { xs: "2rem", md: "3rem" },
+              fontWeight: 700,
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {remainingTime}
+          </Typography>
+        </div>
+      </Box>
+
+      <Divider sx={{ my: 3 }} />
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
+
+      <Grid container spacing={2} justifyContent="center">
+        {prayersArray.map((prayer, index) => (
+          <Grid item key={prayer.key} xs={6} sm={4} md={2.4}>
+            <Prayer
+              name={prayer.displayName}
+              time={timings[prayer.key]}
+              img={img}
+              active={index === nextPrayerIndex}
+            />
+          </Grid>
+        ))}
+      </Grid>
+
+      <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
+        <FormControl sx={{ width: { xs: "100%", sm: 300 } }}>
+          <InputLabel id="city-select-label">المدينة</InputLabel>
           <Select
-            labelId="demo-simple-select-label"
-            id="demo-simple-select"
-            // value={age}
-            label="Age"
+            labelId="city-select-label"
+            id="city-select"
+            value={selectedCity.apiName}
+            label="المدينة"
             onChange={handleCityChange}
           >
-            {availableCities.map((city) => {
-              return (
-                <MenuItem key={city.apiName} value={city.apiName}>
-                  {city.displayName}
-                </MenuItem>
-              );
-            })}
+            {availableCities.map((city) => (
+              <MenuItem key={city.apiName} value={city.apiName}>
+                {city.displayName}
+              </MenuItem>
+            ))}
           </Select>
         </FormControl>
-      </Stack>
-    </>
+      </Box>
+    </Box>
   );
 }

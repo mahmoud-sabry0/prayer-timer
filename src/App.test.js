@@ -1,8 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+jest.mock('axios', () => ({
+  get: jest.fn(() => new Promise(() => {})),
+}));
+
+test('renders the five prayers', () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(screen.getByText('الفجر')).toBeInTheDocument();
+  expect(screen.getByText('العشاء')).toBeInTheDocument();
 });
