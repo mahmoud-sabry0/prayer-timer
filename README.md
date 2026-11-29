@@ -1,70 +1,70 @@
-# Getting Started with Create React App
+# 🕌 Prayer Timer | مواقيت الصلاة
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+An Arabic (RTL) React app that shows today's prayer times for several Arab cities and a live countdown to the next prayer, using the [Aladhan Prayer Times API](https://aladhan.com/prayer-times-api).
 
-## Available Scripts
+**Live demo:** [mahmoud-sabry0.github.io/prayer-timer](https://mahmoud-sabry0.github.io/prayer-timer/)
 
-In the project directory, you can run:
+![Prayer Timer screenshot](screenshot.png)
 
-### `npm start`
+## Features
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- 🕐 Today's five prayer times: Fajr, Dhuhr, Asr, Maghrib and Isha
+- ⏳ Live countdown to the next prayer, with the upcoming prayer highlighted
+- 🌍 City picker: Cairo, Riyadh, Amman, Rabat and Jerusalem
+- 📅 Current date and time shown in Arabic
+- ↔️ Full right-to-left layout (MUI + `stylis-plugin-rtl`)
+- 📱 Responsive card layout
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Tech Stack
 
-### `npm test`
+| Area      | Tech                                        |
+| --------- | ------------------------------------------- |
+| UI        | React 18, Material UI (MUI), React Bootstrap |
+| RTL       | Emotion cache + `stylis-plugin-rtl`         |
+| Data      | Axios + [Aladhan API](https://aladhan.com/prayer-times-api) |
+| Date/time | Moment.js (Arabic locale)                   |
+| Tooling   | Create React App                            |
+| Hosting   | GitHub Pages                                |
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## How It Works
 
-### `npm run build`
+1. When a city is selected, the app requests that day's timings from the Aladhan API.
+2. The five prayer times are displayed as cards.
+3. Every second, Moment.js compares the current time with the timings to find the next prayer and update the countdown.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Project Structure
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```
+src/
+├── components/
+│   ├── Maincontent/   # City picker, API call, countdown logic
+│   └── prayer/        # Single prayer card
+├── image/             # Card images
+├── App.js             # RTL theme setup
+└── index.js
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Getting Started
 
-### `npm run eject`
+```bash
+git clone https://github.com/mahmoud-sabry0/prayer-timer.git
+cd prayer-timer
+npm install
+npm start
+```
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Open [http://localhost:3000](http://localhost:3000).
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+| Command          | Description                        |
+| ---------------- | ---------------------------------- |
+| `npm start`      | Run in development mode            |
+| `npm run build`  | Production build                   |
+| `npm run deploy` | Build and publish to GitHub Pages  |
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+## License
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+This project is licensed under the [MIT License](LICENSE).
 
-## Learn More
+## Author
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+**Mahmoud Sabry** — [GitHub](https://github.com/mahmoud-sabry0)
